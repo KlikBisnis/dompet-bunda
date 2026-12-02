@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#FF6B9D"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dompet Bunda">
 <title>Dompet Bunda</title>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);--bg:#fff7f0;--card:#fff;--tx:#3a2a35;--mut:#8a7482;--line:#f1e3da;--p:#ff6b9d;--p2:#ffa94d;--g:#2ecc9a;--b:#4dabf7;--v:#9775fa;--r:#ff6b6b;--y:#ffd43b}
@@ -78,7 +77,7 @@ const D={inc:[],bud:{},tx:[],bills:[],paid:{},sink:[{id:1,n:"Pajak kendaraan (ST
 let S=D,tab="home",cat="dapur",now=new Date(),ym=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
 try{const r=localStorage.getItem("dompetbunda");if(r)S=Object.assign({},D,JSON.parse(r))}catch(e){}
 const save=()=>{try{localStorage.setItem("dompetbunda",JSON.stringify(S))}catch(e){}};
-const R=n=>"Rp"+Math.round(n||0).toLocaleString("id-ID");
+const pn=v=>Math.max(0,parseFloat(String(v).replace(/\./g,""))||0),numR=s=>pn(($(s)||{}).value),R=n=>"Rp"+Math.round(n||0).toLocaleString("id-ID");
 const $=s=>document.querySelector(s),num=s=>Math.max(0,parseFloat(($(s)||{}).value)||0),id=()=>Date.now()+Math.floor(Math.random()*999);
 const MN=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const cget=i=>C.find(c=>c[0]==i);
@@ -98,10 +97,10 @@ function home(){
  <div class="mut">Boleh dipakai sekitar <b>${R(per)}</b> per hari (${dl} hari lagi)</div></div>
  <div class="grid"><div class="stat" style="background:linear-gradient(135deg,#2ecc9a,#51cf66)"><small>Pemasukan</small>${R(I)}</div>
  <div class="stat" style="background:linear-gradient(135deg,#ff6b6b,#ffa94d)"><small>Terpakai</small>${R(sp)}</div>
- <div class="stat" style="background:linear-gradient(135deg,#4dabf7,#9775fa)"><small>Dialokasikan</small>${R(alloc)}</div>
- <div class="stat" style="background:linear-gradient(135deg,#ff6b9d,#cc5de8)"><small>Belum dialokasikan</small>${R(I-alloc)}</div></div><div style="height:12px"></div>`;
+ <div class="stat" style="background:linear-gradient(135deg,#4dabf7,#9775fa)"><small>Rencana anggaran</small>${R(alloc)}</div>
+ <div class="stat" style="background:linear-gradient(135deg,#ff6b9d,#cc5de8)"><small>Tagihan belum dibayar</small>${R(sum(S.bills.filter(b=>!(S.paid[ym]||[]).includes(b.id)).map(b=>b.a)))}</div></div><div style="height:12px"></div>`;
  if(!I)h+=`<div class="warn">👉 Mulai dari tab <b>Anggaran</b>: isi dulu pemasukan bulanan.</div>`;
- else if(I-alloc<0)h+=`<div class="warn">⚠️ Alokasi melebihi pemasukan sebesar ${R(alloc-I)}. Kurangi beberapa pos.</div>`;
+ else if(I-alloc<0)h+=`<div class="warn">⚠️ Rencana anggaran melebihi pemasukan sebesar ${R(alloc-I)}. Kurangi beberapa pos.</div>`;
  const unpaid=S.bills.filter(b=>!(S.paid[ym]||[]).includes(b.id));
  if(unpaid.length)h+=`<div class="warn">🔔 ${unpaid.length} tagihan belum dibayar (${R(sum(unpaid.map(b=>b.a)))})</div>`;
  const over=C.filter(c=>S.bud[c[0]]&&spentBy(c[0])>=S.bud[c[0]]*.8);
@@ -150,7 +149,7 @@ const L=C.filter(c=>S.bud[c[0]]||spentBy(c[0]));
 h+=`<div class="card"><h3>Anggaran vs realisasi</h3>`+(L.length?L.map(c=>{const b=S.bud[c[0]]||0,s=spentBy(c[0]),p=b?s/b*100:0,st=!b?['Tanpa anggaran','#868e96']:p>100?['Lewat','#fa5252']:p>=80?['Hati-hati','#fab005']:['Aman','#2ecc9a'];return`<div class="item" style="flex-wrap:wrap"><div class="ico" style="background:${c[3]}26">${c[2]}</div><div class="grow"><b>${c[1]}</b><div class="mut">${R(s)} dari ${R(b)}</div></div><span class="tag" style="background:${st[1]}">${st[0]}</span><div style="width:100%">${b?bar(p,c[3]):''}</div></div>`}).join(""):'<div class="empty">Belum ada data. Isi anggaran dan catat pengeluaran dulu ya.</div>')+`</div>`;
 return h+dlCard()}
 function catat(){
- let h=`<div class="card"><h3>✍️ Catat pengeluaran</h3><input id="am" type="number" inputmode="numeric" placeholder="Jumlah (Rp)">
+ let h=`<div class="card"><h3>✍️ Catat pengeluaran</h3><input id="am" class="rp" type="text" inputmode="numeric" placeholder="Jumlah (Rp)">
  <div class="chips">${C.map(c=>`<button class="chip ${cat==c[0]?'on':''}" ${cat==c[0]?`style="background:${c[3]}"`:''} onclick="cat='${c[0]}';draw()">${c[2]} ${c[1]}</button>`).join("")}</div>
  ${cat=="lain"?'<input id="cn" placeholder="Tulis jenis pengeluarannya, mis. Servis HP">':''}<div class="row"><input id="dt" type="date" value="${new Date().toISOString().slice(0,10)}"><input id="nt" placeholder="Catatan (opsional)"></div><div style="height:10px"></div>
  <button class="btn g" style="width:100%" onclick="addTx()">Simpan</button></div>
@@ -158,52 +157,46 @@ function catat(){
  const l=mtx().sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id);
  h+=l.length?l.map(t=>{const c=cget(t.c);return`<div class="item"><div class="ico" style="background:${c[3]}26">${c[2]}</div><div class="grow"><b>${t.cn||c[1]}</b><div class="mut">${t.d.slice(8)}/${t.d.slice(5,7)} ${t.n||""}</div></div><b>${R(t.a)}</b><button class="x" onclick="del('tx',${t.id})">✕</button></div>`}).join(""):'<div class="empty">Belum ada catatan 🌱</div>';
  return h+`</div>`}
-function addTx(){const a=num("#am");if(!a)return $("#am").focus();if(cat=="lain"&&!$("#cn").value.trim())return $("#cn").focus();S.tx.push({id:id(),a,c:cat,d:$("#dt").value||new Date().toISOString().slice(0,10),n:$("#nt").value,cn:cat=="lain"?$("#cn").value.trim():""});if(!S.tx[S.tx.length-1].d.startsWith(ym))ym=S.tx[S.tx.length-1].d.slice(0,7);save();draw()}
+function addTx(){const a=numR("#am");if(!a)return $("#am").focus();if(cat=="lain"&&!$("#cn").value.trim())return $("#cn").focus();S.tx.push({id:id(),a,c:cat,d:$("#dt").value||new Date().toISOString().slice(0,10),n:$("#nt").value,cn:cat=="lain"?$("#cn").value.trim():""});if(!S.tx[S.tx.length-1].d.startsWith(ym))ym=S.tx[S.tx.length-1].d.slice(0,7);save();draw()}
 function del(k,i){S[k]=S[k].filter(x=>x.id!=i);save();draw()}
 function budget(){
  let h=`<div class="tip">📋 Isi semua pos, termasuk yang sering lupa. Angka 0 artinya belum dianggarkan.</div>
  <div class="card"><h3>💰 Pemasukan ${MN[+ym.slice(5)-1]}</h3>${S.inc.filter(i=>!i.m||i.m==ym).map(i=>`<div class="item"><div class="grow">${i.n}<div class="mut">${i.m?'Bulan ini saja':'Berulang tiap bulan'}</div></div><b>${R(i.a)}</b><button class="x" onclick="del('inc',${i.id})">✕</button></div>`).join("")}
- <div class="row"><input id="in" placeholder="Mis. Gaji suami"><input id="ia" type="number" inputmode="numeric" placeholder="Rp"><button class="btn s" onclick="addInc()">+</button></div><select id="im" style="margin-top:8px"><option value="">Berulang tiap bulan (mis. gaji)</option><option value="1">Bulan ini saja (mis. bonus, THR)</option></select>
+ <div class="row"><input id="in" placeholder="Mis. Gaji suami"><input id="ia" class="rp" type="text" inputmode="numeric" placeholder="Rp"><button class="btn s" onclick="addInc()">+</button></div><select id="im" style="margin-top:8px"><option value="">Berulang tiap bulan (mis. gaji)</option><option value="1">Bulan ini saja (mis. bonus, THR)</option></select>
  <div class="mut" style="margin-top:6px">Total: <b>${R(inc())}</b> · jangan lupa bonus, usaha sampingan, dan kiriman keluarga</div></div>`;
  for(const g in G){h+=`<div class="card"><h3 style="color:${G[g][1]}">${G[g][0]} <span class="mut">(ideal ${G[g][2]}% = ${R(inc()*G[g][2]/100)})</span></h3>`;
  C.filter(c=>c[4]==g).forEach(c=>{const b=S.bud[c[0]]||0,s=spentBy(c[0]);
  h+=`<div class="item" style="flex-wrap:wrap"><div class="ico" style="background:${c[3]}26">${c[2]}</div><div class="grow"><b>${c[1]}</b><div class="mut">Terpakai ${R(s)}</div></div>
- <input style="width:120px" type="number" inputmode="numeric" value="${b||''}" placeholder="0" onchange="setB('${c[0]}',this.value)"><div style="width:100%">${b?bar(s/b*100,c[3]):''}</div></div>`});h+=`</div>`}
+ <input class="rp" style="width:120px" type="text" inputmode="numeric" value="${b?b.toLocaleString('id-ID'):''}" placeholder="0" onchange="setB('${c[0]}',this.value)"><div style="width:100%">${b?bar(s/b*100,c[3]):''}</div></div>`});h+=`</div>`}
  return h}
-function addInc(){const a=num("#ia"),n=$("#in").value.trim();if(!a||!n)return;S.inc.push({id:id(),n,a,m:$("#im").value?ym:""});save();draw()}
-function setB(c,v){S.bud[c]=Math.max(0,parseFloat(v)||0);save();draw()}
+function addInc(){const a=numR("#ia"),n=$("#in").value.trim();if(!a||!n)return;S.inc.push({id:id(),n,a,m:$("#im").value?ym:""});save();draw()}
+function setB(c,v){S.bud[c]=pn(v);save();draw()}
 function tagihan(){
  const p=S.paid[ym]||[],tot=sum(S.bills.map(b=>b.a)),pd=sum(S.bills.filter(b=>p.includes(b.id)).map(b=>b.a));
  let h=`<div class="card"><h3>🔔 Tagihan rutin</h3><div class="mut">Sudah dibayar ${R(pd)} dari ${R(tot)}</div>${bar(tot?pd/tot*100:0,"var(--g)")}<div style="height:8px"></div>`;
  h+=S.bills.length?S.bills.slice().sort((a,b)=>a.d-b.d).map(b=>{const ok=p.includes(b.id);return`<div class="chk"><input type="checkbox" ${ok?'checked':''} onchange="pay(${b.id})"><div class="grow ${ok?'done':''}"><b>${b.n}</b><div class="mut">Tiap tanggal ${b.d}</div></div><b>${R(b.a)}</b><button class="x" onclick="del('bills',${b.id})">✕</button></div>`}).join(""):'<div class="empty">Tambahkan listrik, internet, cicilan, SPP, arisan, dll.</div>';
- h+=`</div><div class="card"><h3>Tambah tagihan</h3><input id="bn" placeholder="Nama (mis. Listrik)"><div class="row" style="margin-top:8px"><input id="ba" type="number" inputmode="numeric" placeholder="Rp"><input id="bd" type="number" min="1" max="31" placeholder="Tgl"><button class="btn s" onclick="addBill()">+</button></div></div>`;
+ h+=`</div><div class="card"><h3>Tambah tagihan</h3><input id="bn" placeholder="Nama (mis. Listrik)"><div class="row" style="margin-top:8px"><input id="ba" class="rp" type="text" inputmode="numeric" placeholder="Rp"><input id="bd" type="number" min="1" max="31" placeholder="Tgl"><button class="btn s" onclick="addBill()">+</button></div></div>`;
  return h}
 function pay(i){const p=S.paid[ym]=S.paid[ym]||[];const x=p.indexOf(i);x<0?p.push(i):p.splice(x,1);save();draw()}
-function addBill(){const n=$("#bn").value.trim(),a=num("#ba"),d=Math.min(31,num("#bd")||1);if(!n||!a)return;S.bills.push({id:id(),n,a,d});save();draw()}
+function addBill(){const n=$("#bn").value.trim(),a=numR("#ba"),d=Math.min(31,num("#bd")||1);if(!n||!a)return;S.bills.push({id:id(),n,a,d});save();draw()}
 function rencana(){
  let h=`<div class="tip">📅 <b>Dana tahunan:</b> biaya yang datang setahun sekali sering bikin kaget. Bagi per bulan supaya tidak jebol. Total sisih bulanan: <b>${R(sinkM())}</b></div><div class="card"><h3>🗓️ Dana tahunan</h3>`;
  S.sink.forEach(s=>{h+=`<div class="item" style="flex-wrap:wrap"><div class="grow"><b>${s.n}</b><div class="mut">${s.m?'Sisihkan '+R(Math.ceil(s.t/s.m))+'/bulan':'Isi total & sisa bulan'}</div></div><button class="x" onclick="del('sink',${s.id})">✕</button>
- <div class="row" style="width:100%"><input type="number" inputmode="numeric" placeholder="Total Rp" value="${s.t||''}" onchange="sk(${s.id},'t',this.value)"><input type="number" placeholder="Bulan lagi" value="${s.m||''}" onchange="sk(${s.id},'m',this.value)"></div></div>`});
+ <div class="row" style="width:100%"><input class="rp" type="text" inputmode="numeric" placeholder="Total Rp" value="${s.t?s.t.toLocaleString('id-ID'):''}" onchange="sk(${s.id},'t',this.value)"><input type="number" placeholder="Bulan lagi" value="${s.m||''}" onchange="sk(${s.id},'m',this.value)"></div></div>`});
  h+=`<div class="row" style="margin-top:8px"><input id="sn" placeholder="Tambah (mis. Servis AC)"><button class="btn s" onclick="addSk()">+</button></div></div>`;
  const st=sum(S.shop.map(x=>x.q*x.p));
  h+=`<div class="card"><h3>🛍️ Daftar belanja</h3><div class="mut">Estimasi: <b>${R(st)}</b> · anggaran dapur ${R(S.bud.dapur||0)}</div>`;
  h+=S.shop.map(x=>`<div class="chk"><input type="checkbox" ${x.k?'checked':''} onchange="tg(${x.id})"><div class="grow ${x.k?'done':''}">${x.n} <span class="mut">x${x.q}</span></div><b>${R(x.q*x.p)}</b><button class="x" onclick="del('shop',${x.id})">✕</button></div>`).join("");
- h+=`<div class="row" style="margin-top:8px"><input id="hn" placeholder="Barang"><input id="hq" style="width:60px" type="number" placeholder="Qty" value="1"><input id="hp" type="number" inputmode="numeric" placeholder="Harga"><button class="btn s" onclick="addSh()">+</button></div></div>`;
+ h+=`<div class="row" style="margin-top:8px"><input id="hn" placeholder="Barang"><input id="hq" style="width:60px" type="number" placeholder="Qty" value="1"><input id="hp" class="rp" type="text" inputmode="numeric" placeholder="Harga"><button class="btn s" onclick="addSh()">+</button></div></div>`;
  return h}
-function sk(i,f,v){const s=S.sink.find(x=>x.id==i);s[f]=Math.max(0,parseFloat(v)||0);save();draw()}
+function sk(i,f,v){const s=S.sink.find(x=>x.id==i);s[f]=pn(v);save();draw()}
 function addSk(){const n=$("#sn").value.trim();if(!n)return;S.sink.push({id:id(),n,t:0,m:0});save();draw()}
 function tg(i){const x=S.shop.find(x=>x.id==i);x.k=!x.k;save();draw()}
-function addSh(){const n=$("#hn").value.trim();if(!n)return;S.shop.push({id:id(),n,q:num("#hq")||1,p:num("#hp")});save();draw()}
+function addSh(){const n=$("#hn").value.trim();if(!n)return;S.shop.push({id:id(),n,q:num("#hq")||1,p:numR("#hp")});save();draw()}
 const T=[["home","🏡","Beranda",home],["catat","✍️","Catat",catat],["bud","📊","Anggaran",budget],["bill","🔔","Tagihan",tagihan],["plan","🗓️","Rencana",rencana],["rep","📈","Laporan",laporan]];
 function draw(){const y=window.scrollY;$("#mlabel").textContent=MN[+ym.slice(5)-1]+" "+ym.slice(0,4);
  $("#nav").innerHTML=T.map(t=>`<button class="${tab==t[0]?'on':''}" onclick="tab='${t[0]}';draw();scrollTo(0,0)"><span>${t[1]}</span>${t[2]}</button>`).join("");
  $("#v").innerHTML=T.find(t=>t[0]==tab)[3]();scrollTo(0,y)}
+document.addEventListener("input",e=>{const t=e.target;if(t.classList&&t.classList.contains("rp")){const d=t.value.replace(/\D/g,"");t.value=d?Number(d).toLocaleString("id-ID"):""}});
 draw();
-</script><script>
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-let dp=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;if(sessionStorage.getItem("pwax"))return;
-const b=document.createElement("div");b.style.cssText="position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:99;max-width:456px;margin:0 auto;background:#fff;color:#222;border-radius:16px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.28);font:600 14px system-ui,sans-serif";
-b.innerHTML='<span style="flex:1">📲 Pasang Dompet Bunda di HP</span><button id="pwai" style="background:#FF6B9D;color:#fff;border:0;border-radius:10px;padding:8px 14px;font:700 14px system-ui">Pasang</button><button id="pwax" aria-label="Tutup" style="background:none;border:0;font-size:22px;color:#666">×</button>';
-document.body.appendChild(b);b.querySelector("#pwai").onclick=()=>{dp.prompt();dp.userChoice.finally(()=>b.remove())};b.querySelector("#pwax").onclick=()=>{sessionStorage.setItem("pwax","1");b.remove()}});
-</script>
-</body></html>
+</script></body></html>
